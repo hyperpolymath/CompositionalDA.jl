@@ -3,6 +3,8 @@
 
 # CompositionalDA.jl
 
+[![Native coverage](https://codecov.io/gh/hyperpolymath/CompositionalDA.jl/graph/badge.svg)](https://codecov.io/gh/hyperpolymath/CompositionalDA.jl)
+
 Native-Julia compositional differential abundance for microbiome count tables.
 Methods: ALDEx2 (`src/Methods/ALDEx2.jl`) and the original two-group ANCOM-BC
 model (`src/Methods/ANCOMBC.jl`). Multinomial and Dirichlet-multinomial regression
@@ -69,6 +71,26 @@ the test oracle, and to help researchers move off R. It has a written sunset
 criterion; see [`docs/R-SUNSET.md`](docs/R-SUNSET.md).
 
 ## Running the checks
+
+From a package checkout, instantiate its environment and run both native
+estimators on reproducible synthetic raw counts:
+
+```sh
+julia --project=. -e 'using Pkg; Pkg.instantiate()'
+julia --project=. examples/native_da.jl
+```
+
+The example calls `aldex2(...; mc_samples=512, seed=1)` and
+`ancombc(...; prevalence=0.0, structural_zeros=true)`. ALDEx2 reports log2 CLR
+differences and expected within-instance BH values; original ANCOM-BC reports
+natural-log effects and structural-zero decisions. The ANCOM-BC example prints
+the adverse-calibration warning above. These synthetic data demonstrate the
+API, not biological validity or calibrated FDR control.
+
+CI measures native source coverage on Julia 1.12.5, preserves `lcov.info` as an
+artifact and publishes it to Codecov using the job's OIDC identity. The coverage
+job is part of the blocking `CI/gate`; coverage does not establish scientific
+acceptance or floating-point refinement.
 
 ```sh
 julia --project -e 'using Pkg; Pkg.test()'
