@@ -156,6 +156,42 @@ jobs:
           path: /tmp/calibration
           if-no-files-found: error
           retention-days: 30
+  coverage:
+    name: Native coverage and examples
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: julia-actions/setup-julia@4c0cb0fce8556fdb04a90347310e5db8b1f98fb9 # v2
+        with:
+          version: '1.12.5'
+      - uses: julia-actions/cache@d10a6fd8f31b12404a54613ebad242900567f2b9 # v2
+      - name: Measure the real native suite
+        run: julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.test(coverage=true)'
+      - name: Run both estimator examples
+        run: julia --project=. examples/native_da.jl
+      - uses: julia-actions/julia-processcoverage@03114f09f119417c3242a9fb6e0b722676aedf38 # v1
+        with:
+          directories: src
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-lcov
+          path: lcov.info
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish measured coverage
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5
+        with:
+          files: lcov.info
+          disable_search: true
+          fail_ci_if_error: true
+          use_oidc: true
   # The account ruleset "Branch-Floor" requires a status check named exactly
   # `CI/gate`. The check context is this job's `name:`, so it stays a fixed
   # string. It waits for every other job in this workflow and runs even when
@@ -168,7 +204,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
-    needs: [test, proofs, oracle]
+    needs: [test, proofs, oracle, coverage]
     if: always()
     steps:
       - name: Require every job to succeed
@@ -177,7 +213,7 @@ jobs:
         run: |
           set -euo pipefail
           summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
-          jobs=(test proofs oracle)
+          jobs=(test proofs oracle coverage)
           failures=0
           {
             echo '### CI/gate'
