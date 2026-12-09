@@ -28,6 +28,16 @@ prevalence; `negative_lower_bound=true` additionally uses the published
 normal lower bound. Those decisions have explicit statuses and **no numerical
 p-value**, effect or q-value. They do not enter BH or the bias fit.
 
+The R adapter normalises ANCOMBC 2.12.0's structural-zero output to that same
+contract. It removes all-zero features before the R call, preserves the two
+structural flags, and replaces the reference's structural p=0 convention with
+undefined numerical tests. The reference can return matrix-valued data-frame
+columns and rename its p/q contrast column during structural-zero processing.
+The adapter validates feature order and the known contrast position/spellings,
+then explicitly drops those dimensions. The real-R oracle tests both the plain
+and structural cases, including all-zero exclusion; it does not substitute a
+native estimate or reinterpret a decision as a numerical test.
+
 For retained taxa, `y = log(count + pseudocount)`, with explicit default
 pseudocount 1. Within each group, the sample offset is its across-taxon mean
 minus the group grand mean. Taxon means are group means of `y`. The contrast

@@ -176,6 +176,21 @@ function ancombc(counts::AbstractMatrix{<:Integer}, features::AbstractVector,
         end
     end
     tested = findall(==("tested"), status)
+    if !isempty(kept) && isempty(tested)
+        # Structural decisions do not need an identifiable numerical bias fit.
+        # Return the decisions without inventing effects, tests or fit metadata.
+        d = length(kept)
+        table = DataFrame(; feature = design.features[kept], effect = fill(NaN, d),
+            pvalue = fill(NaN, d), qvalue = fill(NaN, d), se = fill(NaN, d),
+            statistic = fill(NaN, d), status,
+            structural_zero_group1 = structural[:, 1], structural_zero_group2 = structural[:, 2])
+        return DAResult(table, Provenance(:ancombc, :native;
+            model = "Lin-Peddada-2020-two-group",
+            contrast = "$(design.levels[2]) vs $(design.levels[1])", log_base = "e",
+            prevalence, pseudocount, structural_zeros, negative_lower_bound, conserve,
+            tolerance, max_iterations, excluded_features = design.features[.!keep],
+            estimation = "not_run_all_structural", p_adjust = "not_applicable"))
+    end
     length(tested) >= 4 || throw(CompositionError("fewer than four taxa remain for ANCOM-BC bias estimation"))
     y = log.(Float64.(counts[:, kept[tested]]) .+ Float64(pseudocount))
     all(isfinite, y) || throw(CompositionError("log counts are not representable in Float64"))

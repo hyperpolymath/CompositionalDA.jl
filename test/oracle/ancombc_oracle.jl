@@ -18,6 +18,9 @@ if haskey(ENV, "ANCOMBC_ESTIMATOR_SOURCE")
     println("REFERENCE OVERRIDE: bias estimator loaded from ", estimator_source)
 end
 
+# Run against both the pristine reference and the explicitly pinned repair.
+include("reference_shape.jl")
+
 # Fixed BEFORE examining the comparison results. These are numerical
 # conformance thresholds, not confidence bounds or proofs of calibration.
 const ANCOMBC_TOLERANCE = (effect=0.05, se=0.02, pvalue=0.02, qvalue=0.02)
