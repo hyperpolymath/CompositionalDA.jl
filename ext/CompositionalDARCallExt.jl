@@ -79,9 +79,12 @@ function CompositionalDA.ancombc_reference(counts::AbstractMatrix{<:Integer}, fe
     0 < tolerance < 1 || throw(ArgumentError("tolerance must be representable as a Float64 strictly between 0 and 1"))
     max_iterations > 0 || throw(ArgumentError("max_iterations must be positive"))
     negative_lower_bound && !structural_zeros && throw(ArgumentError("negative_lower_bound requires structural_zeros"))
-    reads = permutedims(float_count_matrix(counts))
+    # The native API excludes all-zero features even at prevalence=0. ANCOMBC
+    # otherwise retains them and can report a structural decision for them.
+    keep = vec(any(>(0), counts; dims=1))
+    reads = permutedims(float_count_matrix(counts[:, keep]))
     table, version = runner() do
-        fnames = design.features
+        fnames = design.features[keep]
         conds = [g == design.levels[1] ? "reference" : "contrast" for g in design.groups]
         @rput reads fnames conds prevalence pseudocount structural_zeros negative_lower_bound conserve tolerance max_iterations
         R"""
@@ -98,11 +101,45 @@ function CompositionalDA.ancombc_reference(counts::AbstractMatrix{<:Integer}, fe
             p_adj_method="BH", pseudo=pseudocount, prv_cut=prevalence, lib_cut=0, group="condition",
             struc_zero=structural_zeros, neg_lb=negative_lower_bound, tol=tolerance,
             max_iter=max_iterations, conserve=conserve, global=FALSE, n_cl=1, verbose=FALSE)
-        ref <- reference$res
-        ids <- if ("taxon" %in% colnames(ref$lfc)) ref$lfc$taxon else rownames(ref$lfc)
-        native_shape <- data.frame(feature=ids, effect=ref$lfc[["conditioncontrast"]],
-            se=ref$se[["conditioncontrast"]], statistic=ref$W[["conditioncontrast"]],
-            pvalue=ref$p_val[["conditioncontrast"]], qvalue=ref$q_val[["conditioncontrast"]])
+        native_shape <- local({
+            ref <- reference$res
+            ids <- if ("taxon" %in% colnames(ref$lfc)) ref$lfc$taxon else rownames(ref$lfc)
+            column <- match("conditioncontrast", colnames(ref$lfc))
+            stopifnot(!is.na(column))
+            coefficient <- function(frame) {
+                stopifnot(nrow(frame) == length(ids), ncol(frame) == ncol(ref$lfc))
+                frame_ids <- if ("taxon" %in% colnames(frame)) frame$taxon else rownames(frame)
+                stopifnot(identical(as.character(frame_ids), as.character(ids)))
+                # ANCOMBC 2.12.0 can rename this same coefficient during its
+                # structural-zero update. Accept only that known spelling;
+                # never guess another coefficient or silently return NULL.
+                expected <- c("conditioncontrast", "structural_zero (condition = contrast)")
+                stopifnot(colnames(frame)[column] %in% expected)
+                as.numeric(frame[[column]])
+            }
+            result <- data.frame(feature=ids, effect=coefficient(ref$lfc),
+                se=coefficient(ref$se), statistic=coefficient(ref$W),
+                pvalue=coefficient(ref$p_val), qvalue=coefficient(ref$q_val),
+                status=rep("tested",length(ids)),
+                structural_zero_group1=FALSE, structural_zero_group2=FALSE)
+            if (structural_zeros) {
+                zeros <- reference$zero_ind
+                stopifnot(all(c("taxon", "structural_zero (condition = reference)",
+                    "structural_zero (condition = contrast)") %in% names(zeros)))
+                positions <- match(ids, zeros$taxon)
+                stopifnot(!anyNA(positions))
+                result$structural_zero_group1 <- zeros[["structural_zero (condition = reference)"]][positions]
+                result$structural_zero_group2 <- zeros[["structural_zero (condition = contrast)"]][positions]
+                stopifnot(!anyNA(result$structural_zero_group1), !anyNA(result$structural_zero_group2))
+                nzero <- as.integer(result$structural_zero_group1) + as.integer(result$structural_zero_group2)
+                result$status[nzero == 1] <- "structural_zero"
+                result$status[nzero == 2] <- "structural_zero_both"
+                # A structural-zero classification is a decision, not a
+                # numerical test with p=0. Match the public result contract.
+                result[nzero > 0,c("effect","se","statistic","pvalue","qvalue")] <- NaN
+            }
+            result
+        })
         reference_version <- as.character(packageVersion("ANCOMBC"))
         """
         rcopy(DataFrame, R"native_shape"), rcopy(String, R"reference_version")
@@ -110,7 +147,8 @@ function CompositionalDA.ancombc_reference(counts::AbstractMatrix{<:Integer}, fe
     return DAResult(table, Provenance(:ancombc, :r_reference;
         r_package="ANCOMBC $version", prevalence, pseudocount, structural_zeros, negative_lower_bound,
         conserve, tolerance, max_iterations,
-        contrast="$(design.levels[2]) vs $(design.levels[1])", log_base="e"))
+        contrast="$(design.levels[2]) vs $(design.levels[1])", log_base="e",
+        excluded_features=setdiff(design.features,String.(table.feature))))
 end
 
 end # module
