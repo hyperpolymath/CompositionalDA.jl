@@ -63,7 +63,11 @@ data provenance and proof checkers remain in the trusted environment.
 Agda algebra does not independently verify those implementations. No second
 Rocq/Lean witness or full executable refinement is claimed.
 
-The maintainer reviewed the changed implementation and released it for
-registration in General as 0.1.0. A signature authenticates a commit, not its
-mathematical or scientific correctness. Version 0.1.0 in Project.toml is not a
-stable-release grade. No CRG/TRG/RSR certificate is asserted.
+Version 0.1.0 has been submitted to General, but registration remains held.
+The maintainer (@hyperpolymath) has committed to review the exact final package
+implementation and take responsibility for ongoing maintenance. The completed
+human code review and independent scientific/numerical assessment remain
+pending; that commitment is not a record that either review has occurred.
+Supporting changes remain drafts for review. A signature authenticates a
+commit, not its mathematical or scientific correctness. Version 0.1.0 in
+Project.toml is not a stable-release grade. No CRG/TRG/RSR certificate is asserted.
