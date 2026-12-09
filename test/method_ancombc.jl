@@ -58,6 +58,32 @@
     @test withzero.provenance.parameters[:excluded_features] == ["absent_all"]
     @test withzero.table.effect[1:d] == result.table.effect
 
+    @testset "All-structural comparisons need no numerical bias fit" begin
+        disjoint = [10 20 0 0; 12 18 0 0; 9 21 0 0;
+                    0 0 30 40; 0 0 29 41; 0 0 32 38]
+        ids = ["reference_only_1", "reference_only_2", "contrast_only_1", "contrast_only_2"]
+        labels = ["a", "a", "a", "b", "b", "b"]
+        decisions = ancombc(disjoint, ids, labels; structural_zeros=true)
+        @test decisions.table.feature == ids
+        @test all(==("structural_zero"), decisions.table.status)
+        @test decisions.table.structural_zero_group1 == [false, false, true, true]
+        @test decisions.table.structural_zero_group2 == [true, true, false, false]
+        for key in (:effect, :se, :statistic, :pvalue, :qvalue)
+            @test all(isnan, decisions.table[!, key])
+        end
+        @test decisions.provenance.parameters[:estimation] == "not_run_all_structural"
+        @test decisions.provenance.parameters[:p_adjust] == "not_applicable"
+        @test !haskey(decisions.provenance.parameters, :bias)
+        permuted = ancombc(disjoint[:, end:-1:1], reverse(ids), labels; structural_zeros=true)
+        @test permuted.table.feature == reverse(ids)
+        @test permuted.table.structural_zero_group1 == reverse(decisions.table.structural_zero_group1)
+        @test_throws CompositionError ancombc(zeros(Int, 6, 4), ids, labels; structural_zeros=true)
+        @test_throws CompositionError ancombc(disjoint, ids, labels; structural_zeros=false)
+        # A nonempty but unidentifiable numerical family must still refuse.
+        @test_throws CompositionError ancombc(hcat(disjoint, ones(Int, 6)),
+            vcat(ids, ["shared"]), labels; structural_zeros=true)
+    end
+
     @test_throws CompositionError ancombc(x, features, groups; max_iterations = 1)
     @test_throws ArgumentError ancombc(x, features, groups; pseudocount = NaN)
     @test_throws ArgumentError ancombc(x, features, groups; tolerance = Inf)
