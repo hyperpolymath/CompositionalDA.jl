@@ -1,9 +1,17 @@
 # SPDX-License-Identifier: MPL-2.0
-# Thin caller for the estate-wide audit. The repository calls the audit; it
-# does not copy it. Pin a full SHA, never @main or a tag: the account enforces
-# sha_pinning_required, and @main would silently change the gate in every
-# consuming repository at once.
 name: Estate Audit
+
+# Estate-wide audit WITHOUT a cross-repository workflow_call: under the
+# estate's sha_pinning_required ruleset a cross-repo reusable caller
+# startup-fails with zero jobs, so — following the rsr-template-repo pattern —
+# we check out the pinned suite and run its gates as scripts/composites
+# directly. The suite is hyperpolymath/proven-cicd-and-workflows pinned at a
+# full 40-hex SHA; never a branch or tag.
+#
+# Gates report as five components in the suite's reusable form; here they run
+# as steps and every gate runs even after an earlier one fails (set -e is
+# scoped per gate below via `|| FAILED=1` so one red gate does not hide the
+# rest).
 
 on:
   push:
@@ -14,12 +22,73 @@ on:
 
 permissions:
   contents: read
-  actions: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  estate:
-    uses: hyperpolymath/proven-cicd-and-workflows/.github/workflows/main-estate-audit.yml@a8e16ef15d8656a0fb6a3192da25b74fc8c18152 # proven-cicd-and-workflows main (post-migration)
+  estate-audit:
+    name: Estate Audit (governance/hygiene/manifests/languages)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Checkout pinned proven-cicd-and-workflows gates
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: hyperpolymath/proven-cicd-and-workflows
+          ref: a8e16ef15d8656a0fb6a3192da25b74fc8c18152
+          path: .estate-suite-tmp
+          persist-credentials: false
+
+      - name: Run enforcing suite gates (all run; failures collected)
+        env:
+          REPO_OWNER: ${{ github.repository_owner }}
+          REPO_NAME: ${{ github.repository }}
+        run: |
+          set -uo pipefail
+          FAILED=0
+          rm -rf "$RUNNER_TEMP/cicd-suite"
+          mv .estate-suite-tmp "$RUNNER_TEMP/cicd-suite"
+          SUITE="$RUNNER_TEMP/cicd-suite/actions"
+
+          for gate in affirmation-check referencing-check code-hygiene-check secrets-check boj-cartridge-check; do
+            echo "=== gate: $gate ==="
+            bash "$SUITE/$gate/check.sh" . || { echo "::error::gate $gate failed"; FAILED=1; }
+          done
+
+          # Composite-action gates with no check.sh: run the pinned action's own run block.
+          for gate in required-files-check idris2-abi-check; do
+            echo "=== gate: $gate ==="
+            script="$(yq -r '.runs.steps[0].run' "$SUITE/$gate/action.yml")"
+            bash --noprofile --norc -e -o pipefail -c "$script" || { echo "::error::gate $gate failed"; FAILED=1; }
+          done
+
+          echo "=== gate: spdx-license ==="
+          { test -f LICENSE.txt || test -f LICENSE || test -f LICENSE.md || test -f LICENSE.adoc; } \
+            || { echo "::error::no LICENSE file"; FAILED=1; }
+
+          echo "=== gate: zig side-effect guard ==="
+          if git grep -E 'std\.fs|std\.io' -- '*.zig'; then
+            echo "::error::Zig FFI modules contain prohibited side-effects (std.fs/std.io)"
+            FAILED=1
+          fi
+
+          exit "$FAILED"
+
+      - name: Validate DEED manifests
+        uses: hyperpolymath/deed-ecosystem/validate-action@v0.1.0
+        with:
+          path: .
+
+      - name: Validate K9 manifests
+        uses: hyperpolymath/k9-ecosystem/validate-action@v0.1.0
+        with:
+          path: .
