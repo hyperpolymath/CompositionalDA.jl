@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: MPL-2.0
+# Bench regression gate (rsr-template pattern, ratio-based with 2.0x tolerance).
+# PRs: run the workload and compare against benches/baseline.json.
+# main: re-measure and update benches/baseline.json via a web-flow-signed API commit.
+name: Bench
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bench:
+    name: Bench regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      WORKLOAD: "benchmark/benchmarks.jl"
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: julia-actions/setup-julia@v3.0.2
+        with:
+          version: "1"
+      - uses: julia-actions/cache@v3.5.0
+      - name: Instantiate
+        run: julia --project=. -e 'using Pkg; Pkg.instantiate()'
+      - name: Run workload
+        run: bash scripts/run-bench.sh bench-current.json
+      - name: Check against baseline (PRs)
+        if: github.event_name == 'pull_request'
+        run: bash scripts/check-bench.sh bench-current.json benches/baseline.json
+      - name: Update baseline on main (web-flow-signed API commit)
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          base="benches/baseline.json"
+          new=$(jq --slurpfile c bench-current.json -n --arg w "$WORKLOAD" \
+            '($c[0].workloads[$w]) as $w0 |
+             (if (input | .workloads | length) > 0 then input else {workloads:{}} end) as $b |
+             $b.workloads[$w] = $w0 | $b' "$base")
+          printf '%s\n' "$new" | jq . > "$base"
+          api="https://api.github.com/repos/$GITHUB_REPOSITORY"
+          blob=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/json' \
+            -d "$(jq -n --arg c "$(cat "$base")" '{content: $c, encoding: "utf-8"}')" \
+            "$api/git/blobs" | jq -r .sha)
+          head=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" "$api/git/ref/heads/main" | jq -r .object.sha)
+          basetree=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" "$api/git/commits/$head" | jq -r .tree.sha)
+          tree=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/json' \
+            -d "{\"base_tree\": \"$basetree\", \"tree\": [{\"path\": \"$base\", \"mode\": \"100644\", \"type\": \"blob\", \"sha\": \"$blob\"}]}" \
+            "$api/git/trees" | jq -r .sha)
+          commit=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/json' \
+            -d "{\"message\": \"bench: update baseline for $WORKLOAD [skip ci]\", \"tree\": \"$tree\", \"parents\": [\"$head\"]}" \
+            "$api/git/commits" | jq -r .sha)
+          curl -sS -X PATCH -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/json' \
+            -d "{\"sha\": \"$commit\"}" "$api/git/ref/heads/main" >/dev/null
+          echo "baseline updated in $commit"
