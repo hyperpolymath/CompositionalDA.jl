@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+// Copyright (c) 2026 Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
+= TEST-NEEDS: CompositionalDA.jl
+
+Declarations derived from the test tree as it exists on `main`; all run under
+`Pkg.test()` via `test/runtests.jl` in ci.yml.
+
+== Current State
+
+[cols="2,1,4", options="header"]
+|===
+| Category | Count | Details
+
+| *Unit* | 1 | `test/unit_core.jl`
+| *Method tests* | 1 | `test/method_ancombc.jl`
+| *Boundary* | 1 | `test/boundary_aldex2.jl`
+| *Property* | 4 | `test/properties.jl`, `test/property_aldex2.jl`, `test/property_bh.jl`, `test/property_clr.jl`
+| *Fuzz* | 3 | `test/fuzz_core.jl`, `test/fuzz_statistics.jl`, `test/fuzz_ancombc.jl`
+| *Mutation* | 1 | `test/mutants.jl`
+| *Oracle / contract* | 1 dir | `test/oracle/` (datasets, adapter boundaries, R-package oracle)
+| *Posterior aggregation* | 1 | `test/posterior_aggregation.jl`
+| *Benchmarks* | 1 dir | `benchmark/`
+|===
+
+== Taxonomy declaration
+
+Mirrored from `.proven.toml [taxonomy]`: unit, smoke, build, property, mutation,
+fuzz, contract and regression are *enforced* by ci.yml; e2e, compatibility and
+drift are planned; the rest N/A with reasons.
+
+== Bench note
+
+`benchmark/` requires the full Julia toolchain; no regression baseline is
+asserted until a measured `baseline.json` exists.
