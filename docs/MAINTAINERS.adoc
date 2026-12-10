@@ -1,5 +1,26 @@
 // SPDX-License-Identifier: CC-BY-SA-4.0
+// Copyright (c) 2026 Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
 = Maintainers: CompositionalDA.jl
 
+CompositionalDA.jl is maintained by Jonathan D.A. Jewell
+(@hyperpolymath, j.d.a.jewell@open.ac.uk) as part of the hyperpolymath
+estate.
+
+== Roles
+
+[cols="1,2,2", options="header"]
+|===
 | Role | Handle | Contact
+
 | Maintainer | @hyperpolymath | j.d.a.jewell@open.ac.uk
+| Security reports | GitHub private vulnerability reporting | see SECURITY.md
+|===
+
+== Maintenance policy
+
+- Changes land as signed, fast-forward pull requests against `main`.
+- Estate policy (pinning, signing, language bans, workflow posture) is set
+  in `metadatastician/standards` and enforced by rulesets and the estate
+  audit.
+- Registration in the Julia General registry is tracked as issue #16 and
+  is the gate for the first stable release.

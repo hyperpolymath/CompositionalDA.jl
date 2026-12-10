@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: MPL-2.0
+# Code-hygiene gate allowlist (consumed by the estate code-hygiene-check).
+# proof-circumvention scan: the postulate below is a deliberate rejection
+# example (proofs/agda/reject/), not a sanctioned axiom of the package.
+proofs/agda/reject/Postulate.agda
