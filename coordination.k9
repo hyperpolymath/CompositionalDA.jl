@@ -1,0 +1,29 @@
+K9!
+# SPDX-License-Identifier: MPL-2.0
+# coordination.k9 — agent coordination rules for this repo
+# (standards 2-protocols/k9-coordination, schema 1.2.0)
+
+{
+  pedigree = {
+    schema_version = "1.2.0",
+    component_type = "coordination",
+    metadata = {
+      name = "metamanifold-webui-coordination",
+      version = "1.0.0",
+    },
+    security = {
+      leash = 'Kennel,
+    },
+  },
+
+  coordination = {
+    source_of_truth = "metadatastician/standards 2-protocols/k9-coordination",
+    rules = [
+      "no Python anywhere; reference values are committed fixtures",
+      "no Node.js or npm; the frontend runs under Bun only",
+      "every commit signed with a key registered on the account",
+      "fast-forward merges only; no merge commits",
+      "workflow action refs pinned and recorded in .github/workflows/actions.lock",
+    ],
+  },
+}

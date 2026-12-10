@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+= Architecture: CompositionalDA.jl
+
+Julia package for compositional differential abundance (native ALDEx2/ANCOM-BC-style estimators).
+
+Components: src/, test/ (unit, property, fuzz, mutant, oracle), benchmark/, proofs/ (Agda), ext/.
+
+Enforcement points: ci.yml plus the estate callers (Proven, Estate Audit,
+Proven lock gate, Security Policy, CodeQL) wired in .github/workflows/.

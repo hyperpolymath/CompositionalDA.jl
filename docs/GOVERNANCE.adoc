@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+= Governance: CompositionalDA.jl
+
+Maintained by Jonathan D.A. Jewell (@hyperpolymath) in the hyperpolymath estate.
+Estate-wide policy lives in metadatastician/standards and is enforced by
+rulesets and the estate audit; this repo does not override it. Changes land
+as signed, fast-forward pull requests against `main`. Conduct: CODE_OF_CONDUCT.md.
+Security reports: SECURITY.md / GitHub private vulnerability reporting.
