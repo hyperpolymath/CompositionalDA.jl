@@ -1,0 +1,1 @@
+{"bench_schema_version":1,"kind":"proven-bench-baseline","workloads":{},"note":"Seeded empty. The bench.yml workflow on main populates this file from measured runs (5-iteration medians); until then PR bench checks report 'skipped' rather than pass vacuously."}

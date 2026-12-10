@@ -5,6 +5,10 @@ version: 'v0.0.3'
 workflows:
     '.github/workflows/TagBot.yml':
         - 'juliaregistries/tagbot@v1.25.15'
+    '.github/workflows/bench.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'julia-actions/cache@v3.5.0'
+        - 'julia-actions/setup-julia@v3.0.2'
     '.github/workflows/ci.yml':
         - 'actions/cache@v4.3.0'
         - 'actions/checkout@v4.4.0'
@@ -27,6 +31,8 @@ workflows:
     '.github/workflows/proven.yml': []
     '.github/workflows/security-policy.yml':
         - 'actions/checkout@v7.0.1'
+    '.github/workflows/track-estate-audit.yml':
+        - 'step-security/harden-runner@v2.22.1'
 dependencies:
     'actions/cache@5a3ec84eff668545956fd18022155c47e93e2684':
         ref: 'v4.2.3'
@@ -94,6 +100,11 @@ dependencies:
             - 'actions/cache@5a3ec84eff668545956fd18022155c47e93e2684'
             - 'dcarbone/install-jq-action@f0e10f46ff84f4d32178b4b76e1ef180b16f82c3'
             - 'pytooling/actions@42e17fae05f224e5ac3d79d021a4e3577878efe5'
+    'julia-actions/cache@v3.5.0':
+        ref: 'v3.5.0'
+        commit: 'sha1-9353db09a0f2bbbdec6f41791918c75d37391b36'
+        owner_id: 53965732
+        repo_id: 441908600
     'julia-actions/julia-buildpkg@v1.7.0':
         ref: 'v1.7.0'
         commit: 'sha1-e3eb439fad4f9aba7da2667e7510e4a46ebc46e1'
@@ -114,6 +125,11 @@ dependencies:
         commit: 'sha1-4c0cb0fce8556fdb04a90347310e5db8b1f98fb9'
         owner_id: 53965732
         repo_id: 202020219
+    'julia-actions/setup-julia@v3.0.2':
+        ref: 'v3.0.2'
+        commit: 'sha1-fa02766e078afaaf09b14210362cee14137e6a32'
+        owner_id: 53965732
+        repo_id: 202020219
     'juliaregistries/tagbot@v1.25.15':
         ref: 'v1.25.15'
         commit: 'sha1-87cc4cc2b4639f6c743f5772f376a32914060732'
@@ -129,3 +145,8 @@ dependencies:
         commit: 'sha1-f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05'
         owner_id: 22618716
         repo_id: 214215524
+    'step-security/harden-runner@v2.22.1':
+        ref: 'v2.22.1'
+        commit: 'sha1-ccd8616d44fd3846e67624a50d5aad6d37bf2d25'
+        owner_id: 88700172
+        repo_id: 422287306

@@ -1,0 +1,14 @@
+{
+  "name": "CompositionalDA.jl (dev)",
+  "image": "mcr.microsoft.com/devcontainers/julia:1.12",
+  "features": {
+    "ghcr.io/devcontainers/features/common-utils:2": {},
+    "ghcr.io/devcontainers/features/git:1": {}
+  },
+  "postCreateCommand": "julia --project=. -e 'using Pkg; Pkg.instantiate()'",
+  "customizations": {
+    "vscode": {
+      "extensions": ["julialang.language-julia", "EditorConfig.EditorConfig"]
+    }
+  }
+}
