@@ -1,0 +1,5 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+= Maintainers: CompositionalDA.jl
+
+| Role | Handle | Contact
+| Maintainer | @hyperpolymath | j.d.a.jewell@open.ac.uk

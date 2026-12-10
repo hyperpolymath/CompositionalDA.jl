@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MPL-2.0
+* @hyperpolymath
+SECURITY.md @hyperpolymath
+.well-known/ @hyperpolymath
+.github/workflows/ @hyperpolymath
+*_chora.deed @hyperpolymath
+coordination.k9 @hyperpolymath
+*.k9.ncl @hyperpolymath

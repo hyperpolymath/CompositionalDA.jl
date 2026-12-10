@@ -1,0 +1,13 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell (hyperpolymath) <j.d.a.jewell@open.ac.uk>
+(repo-deed
+  :schema-version "1.0.0"
+  :canonical-name "CompositionalDA.jl"
+  (identity :owner "hyperpolymath" :primary-forge github)
+  (lineage :type standalone :parent "" :born "2026-12-10" :previous-names () :instantiated-from "")
+  (status :phase active :since "2026-12-10" :present #t :aliases () :merged-into "" :superseded-by "" :successors () :ended ""
+    (history (entry :phase active :since "2026-12-10" :note "estate repo")))
+  (maturity :level beta :since "2026-12-10")
+  (ecosystem :project "CompositionalDA.jl" :ecosystem "hyperpolymath" :position-type "UNASSIGNED" :purpose "Julia package for compositional differential abundance (native ALDEx2/ANCOM-BC-style estimators)." :not () :pipeline-position "UNASSIGNED" :chain "UNASSIGNED" :coordination standards)
+  (bot-directives :no-python #t :sign-commits #t :fast-forward-only #t)
+  (contractiles :coordination "coordination.k9" :contracts ("ci-config.k9.ncl")))
