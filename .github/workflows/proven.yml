@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MPL-2.0
+# Thin caller for the estate proven umbrella gate. ONE caller, ONE required
+# check (`proven / verdict`). Do not copy runner jobs in here: a copy freezes
+# and never receives a fix. Repo-local content is this repo's own tests and
+# .proven.toml (schema proven/manifest/v1).
+#
+# The job id MUST be `proven` and MUST NOT carry `if:` or `continue-on-error`
+# (a skipped gate is void). The pin is a full SHA, never a branch or bare tag.
+name: Proven
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]  # labeled: bench-approved re-runs the gate
+  merge_group:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read  # bench-approved label lookup
+
+jobs:
+  proven:
+    uses: hyperpolymath/proven-cicd-and-workflows/.github/workflows/proven.yml@a8e16ef15d8656a0fb6a3192da25b74fc8c18152 # proven-cicd-and-workflows main (post-migration, contains main-estate-audit.yml >= 1fd5e63)

@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MPL-2.0
+# CodeQL via the standards reusable workflow. Actions-language only: this repo
+# ships no javascript-typescript surface. Cross-repo caller pinned by full SHA.
+name: CodeQL Security Analysis
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '0 6 1 * *'
+  workflow_dispatch: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  analyze-actions:
+    name: Analyze (actions)
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    uses: metadatastician/standards/.github/workflows/codeql-reusable.yml@f1bcd760600990128a4c517d92a986d06cd1b289 # standards main
+    with:
+      language: actions

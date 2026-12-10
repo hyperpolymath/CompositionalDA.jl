@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: MPL-2.0
+# Manifest for the proven umbrella gate (.github/workflows/proven.yml).
+# Schema: proven/manifest/v1. Fail-closed: every category needs a command, a
+# written N/A reason, or an unexpired waiver.
+#
+# Julia package. Umbrella 0.1.x provisions no Julia toolchain, so the Julia
+# suite is declared N/A here with ci.yml (Pkg.test) as the enforcement point.
+schema = "proven/manifest/v1"
+
+[categories.unit]
+na = "umbrella 0.1.x provisions no Julia toolchain; test/runtests.jl (unit_core, methods, boundaries) is enforced by ci.yml via Pkg.test()"
+
+[categories.smoke]
+na = "umbrella 0.1.x provisions no Julia toolchain; smoke = Pkg.test smoke group in ci.yml"
+
+[categories.build]
+na = "umbrella 0.1.x provisions no Julia toolchain; Pkg.instantiate/precompile enforced by ci.yml before tests"
+
+[categories.p2p]
+na = "single package, no peer-to-peer pair; oracle adapters under test/oracle are contract checks, declared below"
+
+[languages.ignore.julia]
+reason = "umbrella 0.1.x has no Julia toolchain; enforced by this repo's ci.yml (Pkg.test, Julia matrix)"
+
+[taxonomy]
+unit = "enforced"
+smoke = "enforced"
+build = "enforced"
+p2p = { na = "no peer pair; test/oracle/* are contract checks" }
+e2e = { planned = "examples/ not yet exercised end-to-end in CI" }
+execution-runtime = { na = "local scientific library, not a deployed runtime" }
+reflexive = { planned = "config/self checks not yet wired" }
+lifecycle = { na = "library; no installable lifecycle beyond Pkg.test" }
+property = { enforced = "test/properties.jl, test/property_*.jl run in ci.yml" }
+mutation = { enforced = "test/mutants.jl run in ci.yml" }
+fuzz = { enforced = "test/fuzz_*.jl run in ci.yml" }
+contract = { enforced = "test/oracle/* adapter boundary + oracle checks in ci.yml" }
+regression = { enforced = "reference fixtures in test/oracle and ci.yml; benchmark/ regression gate planned" }
+chaos = { na = "no deployed service" }
+compatibility = { planned = "Julia version matrix in ci.yml; compat ledger planned" }
+proof-regression = { na = "proofs/ are Agda sources checked by MetaManifold-Evidence proofs.yml" }
+type-safe = { na = "Julia package; type-safe grading lives in proven-tests-and-benches" }
+drift = { planned = "estate-audit caller now present; code drift not yet gated" }

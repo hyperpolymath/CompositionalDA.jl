@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: CC-BY-SA-4.0
+# RFC 9116 security.txt for hyperpolymath/CompositionalDA.jl
+
+Contact: mailto:j.d.a.jewell@open.ac.uk
+Contact: https://github.com/hyperpolymath/CompositionalDA.jl/security/advisories/new
+
+Policy: https://github.com/hyperpolymath/CompositionalDA.jl/blob/main/SECURITY.md
+
+Encryption: https://github.com/hyperpolymath.gpg
+
+Preferred-Languages: en
+
+Canonical: https://raw.githubusercontent.com/hyperpolymath/CompositionalDA.jl/main/.well-known/security.txt
+
+Expires: 2027-12-31T00:00:00Z

@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: CC-BY-SA-4.0
+# Enforce LF line endings repo-wide (standards .meta/REQUIRED-FILES.adoc)
+* text=auto eol=lf
+
+# Binary assets stay untouched
+*.png -text
+*.jpg -text
+*.jpeg -text
+*.gif -text
+*.ico -text
+*.pdf -text
+*.zip -text
+*.gz -text
