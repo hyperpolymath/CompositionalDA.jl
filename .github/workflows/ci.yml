@@ -145,16 +145,6 @@ jobs:
           curl --fail --location --retry 3 https://raw.githubusercontent.com/hyperpolymath/ANCOMBC/6d094731ed85e9b0458053ad3510e9bdc238e152/R/ancombc_bias_correct.R -o /tmp/ancombc-variance-repair.R
           export R_HOME="$(R RHOME)"
           ANCOMBC_ESTIMATOR_SOURCE=/tmp/ancombc-variance-repair.R julia --project=test/oracle test/oracle/ancombc_oracle.jl
-      - name: Differential bench on generated data
-        if: always()
-        run: |
-          export R_HOME="$(R RHOME)"
-          if [[ "$REFERENCE_PACKAGE" == ANCOMBC ]]; then
-            export ANCOMBC_ESTIMATOR_SOURCE=/tmp/ancombc-variance-repair.R
-          else
-            export ALDEX2_REPAIR_DIR=/tmp/aldex-tail-repair
-          fi
-          julia --project=test/oracle test/oracle/differential_bench.jl "$RUNNER_TEMP/differential-$REFERENCE_PACKAGE.csv"
       - name: Investigate the small-unbalanced calibration failure
         if: matrix.reference == 'ANCOMBC'
         run: |
@@ -168,6 +158,16 @@ jobs:
           path: /tmp/calibration
           if-no-files-found: error
           retention-days: 30
+      - name: Differential bench on generated data
+        if: always()
+        run: |
+          export R_HOME="$(R RHOME)"
+          if [[ "$REFERENCE_PACKAGE" == ANCOMBC ]]; then
+            export ANCOMBC_ESTIMATOR_SOURCE=/tmp/ancombc-variance-repair.R
+          else
+            export ALDEX2_REPAIR_DIR=/tmp/aldex-tail-repair
+          fi
+          julia --project=test/oracle test/oracle/differential_bench.jl "$RUNNER_TEMP/differential-$REFERENCE_PACKAGE.csv"
   coverage:
     name: Native coverage and examples
     runs-on: ubuntu-24.04
