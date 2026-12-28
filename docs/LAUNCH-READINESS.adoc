@@ -90,3 +90,27 @@ remaining uncertainty and a rollback/withdrawal decision.
 
 The comprehensive independent-review prompt and 18-by-14 ledger are maintained
 in the review packet. They must remain capable of rejecting this assessment.
+
+== Calibration release gate
+
+`just release-gate` (`benchmark/release_gate.jl`) must pass before a version is
+submitted to Registrator. Its criteria were fixed before its first run, after
+the earlier pilot had already shown one adverse regime.
+
+First run, 2026-12-28, Julia 1.12.5, 200 datasets per regime: *failed*.
+Native ANCOM-BC, any false discovery at q <= 0.05 under a complete null,
+among the datasets it fitted:
+
+[cols="2,1,1,2",options="header"]
+|===
+|Regime |Fitted |Observed |95% Wilson lower bound
+|Balanced |168/200 |0.065 |0.037 (passes)
+|Depth imbalance |177/200 |0.102 |0.065 (fails)
+|Small unbalanced |177/200 |0.508 |0.435 (fails)
+|Sparse |181/200 |0.298 |0.236 (fails)
+|===
+
+ALDEx2 passed every gated regime. Signal-regime ANCOM-BC mean FDP was 0.059
+on `sparse_signal`, within the stated uncertainty rule. These figures describe
+these simulated regimes only. The criteria are not to be relaxed to obtain a
+pass; the estimator or the claim has to change.
