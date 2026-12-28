@@ -34,7 +34,7 @@ jobs:
           version: "1"
       - uses: julia-actions/cache@v3.5.0
       - name: Instantiate
-        run: julia --project=. -e 'using Pkg; Pkg.instantiate()'
+        run: julia --project=benchmark -e 'using Pkg; Pkg.develop(path="."); Pkg.instantiate()'
       - name: Run workload
         run: bash scripts/run-bench.sh bench-current.json
       - name: Check against baseline (PRs)
