@@ -15,27 +15,37 @@
 # * Fewer than half the datasets fitted: fail.
 # A pass says no excess was detected in these regimes. It is not a calibration
 # certificate.
+#
+# Added 2026-12-29, before the rows below were run: ancombc(...; small_sample=true)
+# is judged by the same criteria on its own seeds. Power is reported, not gated,
+# because no detection target has been agreed. It was chosen after exploratory
+# runs on other seeds, so this is its first preregistered check.
+# The default rows are unchanged and still have to pass.
 
 include("calibration_pilot.jl")
 
 const GATE_REPLICATES = 200
 const GATE_SEED_BASE = 20270101
+# Never used before the correction was written; see the criteria above.
+const SMALL_SAMPLE_SEED_BASE = 20290301
 const ALPHA = 0.05
 
 function run_gate(destination)
     failures = String[]
     open(destination, "w") do io
-        println(io, "regime,method,fits,replicates,statistic,value,lower_bound,gated,pass")
-        for (index, regime) in enumerate(REGIMES), method in (:aldex2, :ancombc)
+        println(io, "regime,method,fits,replicates,statistic,value,lower_bound,gated,pass,power")
+        for (index, regime) in enumerate(REGIMES), method in (:aldex2, :ancombc, :ancombc_small_sample)
             any_false = 0
             fdp = Float64[]
+            power = Float64[]
+            base = method == :ancombc_small_sample ? SMALL_SAMPLE_SEED_BASE : GATE_SEED_BASE
             for replicate in 1:GATE_REPLICATES
-                seed = GATE_SEED_BASE + 10000index + replicate
+                seed = base + 10000index + replicate
                 x, features, groups, truth = simulate(regime, seed)
                 fitted = try
                     method == :aldex2 ?
                         aldex2(x, features, groups; mc_samples=128, seed=seed + 1_000_000) :
-                        ancombc(x, features, groups)
+                        ancombc(x, features, groups; small_sample=method == :ancombc_small_sample)
                 catch error
                     error isa CompositionError || rethrow()
                     continue
@@ -45,6 +55,7 @@ function run_gate(destination)
                 false_calls = count(iszero, truth[called])
                 any_false += false_calls > 0
                 push!(fdp, false_calls / max(length(called), 1))
+                regime.signals > 0 && push!(power, (length(called) - false_calls) / regime.signals)
             end
             fits = length(fdp)
             gated = regime.name != "dense_balanced_signal"
@@ -59,7 +70,8 @@ function run_gate(destination)
             end
             # `lower <= ALPHA` is false for NaN, so no evidence is not a pass.
             pass = 2fits >= GATE_REPLICATES && lower <= ALPHA
-            line = join((regime.name, method, fits, GATE_REPLICATES, statistic, value, lower, gated, pass), ',')
+            line = join((regime.name, method, fits, GATE_REPLICATES, statistic, value, lower, gated, pass,
+                isempty(power) ? NaN : mean(power)), ',')
             println(io, line)
             println(line)
             flush(io)
