@@ -18,7 +18,7 @@ function ancombc_moments(y, i1, i2)
         variances[g, :] = vec(sum(abs2, residual; dims = 1)) ./ length(rows)^2
     end
     return (; difference = vec(means[2, :] .- means[1, :]),
-            variance = vec(sum(variances; dims = 1)), offsets)
+            variance = vec(sum(variances; dims = 1)), offsets, group_variances = variances)
 end
 
 # Bounded one-dimensional minimisation. The variance objective need not be
@@ -128,7 +128,8 @@ end
 """
     ancombc(counts, features, groups; prevalence = 0.1, pseudocount = 1.0,
             structural_zeros = false, negative_lower_bound = false,
-            conserve = true, tolerance = 1e-7, max_iterations = 1000)
+            conserve = true, tolerance = 1e-7, max_iterations = 1000,
+            small_sample = false)
 
 Two-group ANCOM-BC (the original 2020 model), on samples × taxa raw counts.
 The effect is a natural-log difference, sorted group 2 minus sorted group 1.
@@ -140,12 +141,17 @@ This estimator assumes enough non-differential taxa to identify sampling bias.
 It does not make absolute abundance identifiable from counts alone. Calibration,
 floating-point execution and equivalence to the R package are not formal proofs.
 See `docs/ANCOMBC-SPEC.md` for the exact model and verification boundaries.
+
+`small_sample = true` departs from the reference method: unbiased group
+variances and a Welch-Satterthwaite t reference. It reduces false calls in small
+groups and detects fewer true changes. Effects are unchanged.
 """
 function ancombc(counts::AbstractMatrix{<:Integer}, features::AbstractVector,
                  groups::AbstractVector; prevalence::Real = 0.1,
                  pseudocount::Real = 1.0, structural_zeros::Bool = false,
                  negative_lower_bound::Bool = false, conserve::Bool = true,
-                 tolerance::Real = 1e-7, max_iterations::Integer = 1000)
+                 tolerance::Real = 1e-7, max_iterations::Integer = 1000,
+                 small_sample::Bool = false)
     design = validate_two_groups(counts, features, groups)
     isfinite(prevalence) && 0 <= prevalence < 1 || throw(ArgumentError("prevalence must be in [0,1)"))
     isfinite(pseudocount) && pseudocount > 0 || throw(ArgumentError("pseudocount must be finite and positive"))
@@ -189,7 +195,7 @@ function ancombc(counts::AbstractMatrix{<:Integer}, features::AbstractVector,
             contrast = "$(design.levels[2]) vs $(design.levels[1])", log_base = "e",
             prevalence, pseudocount, structural_zeros, negative_lower_bound, conserve,
             tolerance, max_iterations, excluded_features = design.features[.!keep],
-            estimation = "not_run_all_structural", p_adjust = "not_applicable"))
+            estimation = "not_run_all_structural", p_adjust = "not_applicable", small_sample))
     end
     length(tested) >= 4 || throw(CompositionError("fewer than four taxa remain for ANCOM-BC bias estimation"))
     y = log.(Float64.(counts[:, kept[tested]]) .+ Float64(pseudocount))
@@ -201,9 +207,20 @@ function ancombc(counts::AbstractMatrix{<:Integer}, features::AbstractVector,
     # The reference API's conserve option changes the uncertainty estimate,
     # not the fitted coefficient. WLS supplies the bias-variance approximation.
     effect[tested] = moments.difference .- fit.bias
-    se[tested] = sqrt.(moments.variance) .+ (conserve ? sqrt(fit.variance) : 0.0)
+    contrast_variance = moments.variance
+    null_distribution = Normal()
+    if small_sample
+        # Opt-in departure from the reference: an n(n-1) rather than n^2 divisor,
+        # and Welch-Satterthwaite t rather than normal. The bias fit is unchanged.
+        sizes = (length(design.i1), length(design.i2))
+        u1, u2 = (moments.group_variances[g, :] .* (sizes[g] / (sizes[g] - 1)) for g in 1:2)
+        contrast_variance = u1 .+ u2
+        null_distribution = TDist.(contrast_variance .^ 2 ./
+            (u1 .^ 2 ./ (sizes[1] - 1) .+ u2 .^ 2 ./ (sizes[2] - 1)))
+    end
+    se[tested] = sqrt.(contrast_variance) .+ (conserve ? sqrt(fit.variance) : 0.0)
     statistic[tested] = effect[tested] ./ se[tested]
-    p[tested] = 2 .* ccdf.(Normal(), abs.(statistic[tested]))
+    p[tested] = 2 .* ccdf.(null_distribution, abs.(statistic[tested]))
     table = DataFrame(; feature = design.features[kept], effect, pvalue = p,
         qvalue = bh_adjust(p), se, statistic, status,
         structural_zero_group1 = structural[:, 1], structural_zero_group2 = structural[:, 2])
@@ -212,7 +229,7 @@ function ancombc(counts::AbstractMatrix{<:Integer}, features::AbstractVector,
         prevalence, pseudocount, structural_zeros, negative_lower_bound, conserve,
         tolerance, max_iterations, excluded_features = design.features[.!keep],
         bias = fit.bias, bias_wls = fit.wls, bias_variance = fit.variance,
-        iterations = fit.iterations, log_likelihood = fit.likelihood,
+        iterations = fit.iterations, log_likelihood = fit.likelihood, small_sample,
         mixture_weights = fit.mixing, bias_classification = "mixture-weight-quantiles", p_adjust = "BH")
     return DAResult(table, provenance)
 end

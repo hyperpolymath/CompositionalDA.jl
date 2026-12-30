@@ -27,6 +27,10 @@ backend.
 > [`docs/LAUNCH-READINESS.adoc`](docs/LAUNCH-READINESS.adoc), the reproducible
 > protocol and scripts in `benchmark/`, and [`EXPLAINME.adoc`](EXPLAINME.adoc).
 > Passing numerical reference comparisons does not establish FDR control.
+>
+> `ancombc(...; small_sample = true)` is an opt-in correction that departs from
+> the reference method. It reduces false calls in small groups and detects fewer
+> true changes. See `docs/ANCOMBC-SPEC.md`.
 
 The implementation, tests, proofs and integration work were developed
 with OpenAI Codex assistance. General registration requires a human maintainer

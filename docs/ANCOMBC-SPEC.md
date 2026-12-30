@@ -142,3 +142,18 @@ the unmodified-reference oracle still fails normally. A green combined CI is
 **not a claim of equivalence to unmodified ANCOMBC 2.12.0**: qualification is
 to the stated estimator repair, pending upstream review. Changing that pin
 requires a fresh comparison and an updated receipt.
+
+## Opt-in small-sample correction (`small_sample = true`)
+
+This departs from the reference method and is off by default. It is not checked
+against R, which has no equivalent setting.
+
+For group `g` with `n_g` samples, the reference variance divides the sum of
+squared offset-corrected residuals by `n_g^2`. The correction divides by
+`n_g (n_g - 1)` to give `u_g`, uses `v = u_1 + u_2`, and compares
+`effect / se` with a Student t distribution with
+`v^2 / (u_1^2/(n_1-1) + u_2^2/(n_2-1))` degrees of freedom. `se` keeps the same
+`conserve` term. The bias fit and the effects are identical to the default.
+
+It detects fewer true changes, sharply so with few samples per group. It is not
+a proof or certificate of false discovery rate control.

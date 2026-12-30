@@ -6,6 +6,8 @@ on:
     branches: [main, 'fix/issue-23-reference-pins', 'audit/issue-23-fuzz-correctness']
     tags: ['v*']
   pull_request:
+  # Manual run of the calibration release gate, before asking Registrator.
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -156,6 +158,16 @@ jobs:
           path: /tmp/calibration
           if-no-files-found: error
           retention-days: 30
+      - name: Differential bench on generated data
+        if: always()
+        run: |
+          export R_HOME="$(R RHOME)"
+          if [[ "$REFERENCE_PACKAGE" == ANCOMBC ]]; then
+            export ANCOMBC_ESTIMATOR_SOURCE=/tmp/ancombc-variance-repair.R
+          else
+            export ALDEX2_REPAIR_DIR=/tmp/aldex-tail-repair
+          fi
+          julia --project=test/oracle test/oracle/differential_bench.jl "$RUNNER_TEMP/differential-$REFERENCE_PACKAGE.csv"
   coverage:
     name: Native coverage and examples
     runs-on: ubuntu-24.04
@@ -175,6 +187,13 @@ jobs:
         run: julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.test(coverage=true)'
       - name: Run both estimator examples
         run: julia --project=. examples/native_da.jl
+      # Fails on a release tag or manual run while a method over-calls. It is
+      # not run on pushes or pull requests: it is a release decision.
+      - name: Calibration release gate
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        run: |
+          julia --project=benchmark -e 'using Pkg; Pkg.develop(path="."); Pkg.instantiate()'
+          julia --project=benchmark benchmark/release_gate.jl "$RUNNER_TEMP/release-gate.csv"
       - uses: julia-actions/julia-processcoverage@v1.2.2
         with:
           directories: src

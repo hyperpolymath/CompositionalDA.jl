@@ -17,7 +17,7 @@ proved in `proofs/agda` and mirrored by property tests in `test/`. See
 module CompositionalDA
 
 using DataFrames
-using Distributions: Gamma, Normal, ccdf
+using Distributions: Gamma, Normal, TDist, ccdf
 using HypothesisTests: UnequalVarianceTTest, pvalue
 using LinearAlgebra
 using Random
