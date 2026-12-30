@@ -1,4 +1,10 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
+<!-- Superseded 30/12/2026: ANCOM-BC is now implemented in src/Methods/ANCOMBC.jl
+     as the original two-group model and is experimental in v0.1.0 with no
+     FDR-calibration claim (README.md, EXPLAINME.adoc). The historical record
+     below describes the earlier description discrepancy; its "planned, not
+     yet in src/" statements are no longer current and must not be quoted as
+     the present status. -->
 <!-- Closable issue: description discrepancy (ANCOM-BC named available vs planned) -->
 
 # Issue: Description distinguishes implemented ALDEx2 from planned ANCOM-BC
