@@ -49,21 +49,22 @@ jobs:
           base="benches/baseline.json"
           new=$(jq --slurpfile c bench-current.json -n --arg w "$WORKLOAD" \
             '($c[0].workloads[$w]) as $w0 |
-             (if (input | .workloads | length) > 0 then input else {workloads:{}} end) as $b |
+             (input) as $in |
+             (if ($in.workloads | length) > 0 then $in else {workloads:{}} end) as $b |
              $b.workloads[$w] = $w0 | $b' "$base")
           printf '%s\n' "$new" | jq . > "$base"
           api="https://api.github.com/repos/$GITHUB_REPOSITORY"
-          blob=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/json' \
+          blob=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/json' \
             -d "$(jq -n --arg c "$(cat "$base")" '{content: $c, encoding: "utf-8"}')" \
             "$api/git/blobs" | jq -r .sha)
-          head=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" "$api/git/ref/heads/main" | jq -r .object.sha)
-          basetree=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" "$api/git/commits/$head" | jq -r .tree.sha)
-          tree=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/json' \
+          head=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "$api/git/ref/heads/main" | jq -r .object.sha)
+          basetree=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "$api/git/commits/$head" | jq -r .tree.sha)
+          tree=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/json' \
             -d "{\"base_tree\": \"$basetree\", \"tree\": [{\"path\": \"$base\", \"mode\": \"100644\", \"type\": \"blob\", \"sha\": \"$blob\"}]}" \
             "$api/git/trees" | jq -r .sha)
-          commit=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/json' \
+          commit=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/json' \
             -d "{\"message\": \"bench: update baseline for $WORKLOAD [skip ci]\", \"tree\": \"$tree\", \"parents\": [\"$head\"]}" \
             "$api/git/commits" | jq -r .sha)
-          curl -sS -X PATCH -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/json' \
+          curl -fsS -X PATCH -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/json' \
             -d "{\"sha\": \"$commit\"}" "$api/git/ref/heads/main" >/dev/null
           echo "baseline updated in $commit"
