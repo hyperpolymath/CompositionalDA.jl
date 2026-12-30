@@ -13,7 +13,7 @@ live in a separate package,
 It needs no Python and no TensorFlow. R is needed only for the optional reference
 backend.
 
-> **Status: v0.1.0, submitted to the General registry.** Native implementations and reference adapters
+> **Status: v0.1.0, submitted to the General registry; registration held, not yet registered, no tag or release.** Native implementations and reference adapters
 > exist. Release and integration are gated by `docs/ISSUE-23-ACCEPTANCE.md`;
 > implementation is not a declaration of reference conformance. The ALDEx2
 > gate now checks all statistics and shared Monte-Carlo instances. ANCOM-BC's

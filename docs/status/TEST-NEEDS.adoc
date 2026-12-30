@@ -25,10 +25,17 @@ Declarations derived from the test tree as it exists on `main`; all run under
 == Taxonomy declaration
 
 Mirrored from `.proven.toml [taxonomy]`: unit, smoke, build, property, mutation,
-fuzz, contract and regression are *enforced* by ci.yml; e2e, compatibility and
-drift are planned; the rest N/A with reasons.
+fuzz, contract, regression, e2e and proof-regression are *enforced* in CI
+(ci.yml and bench.yml); compatibility and drift are planned; the rest N/A
+with reasons.
 
 == Bench note
 
-`benchmark/` requires the full Julia toolchain; no regression baseline is
-asserted until a measured `baseline.json` exists.
+`benchmark/` requires the full Julia toolchain and its own environment
+(`--project=benchmark`, resolving the local package through the `[sources]`
+path entry). The `Bench regression` gate in `.github/workflows/bench.yml`
+runs the workload on pull requests and `main` and compares against
+`benches/baseline.json` at a 2.0x ratio; `main` runs populate that baseline
+from measured runs. While the baseline is empty the comparison skips
+rather than passing vacuously, so an empty baseline is not a regression
+pass.

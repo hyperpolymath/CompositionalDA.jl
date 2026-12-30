@@ -6,3 +6,25 @@ Estate-wide policy lives in metadatastician/standards and is enforced by
 rulesets and the estate audit; this repo does not override it. Changes land
 as signed, fast-forward pull requests against `main`. Conduct: CODE_OF_CONDUCT.md.
 Security reports: SECURITY.md / GitHub private vulnerability reporting.
+
+== Decision process
+
+The maintainer decides scope, defaults, registration, tagging and releases.
+Scientific claim changes (method defaults, calibration wording, oracle
+conformance) need the evidence named in `EXPLAINME.adoc` and
+`docs/LAUNCH-READINESS.adoc` before they land; automated checks and AI
+review cannot approve their own scientific or human-review gate. The
+completed human maintainer review and independent scientific/numerical
+assessment required for General registration are recorded in
+`EXPLAINME.adoc` as pending until the maintainer records them with a date
+and the exact commit reviewed; no other file may assert them as done.
+
+== Bus factor and succession
+
+This is a single-maintainer package and no successor is currently named:
+that is a stated risk, not a hidden one. If the maintainer becomes
+unavailable, the honest disposition is to leave the registry submission
+held, keep the adverse-calibration warnings in place, and hand over only
+to a named human who has reviewed the exact final package implementation.
+Until then, registration, tagging and release decisions wait for the
+maintainer rather than being taken by automation or by an AI assistant.
