@@ -7,7 +7,7 @@ out="$1"
 times=()
 for i in 1 2 3 4 5; do
   t0=$(date +%s%N)
-  julia --project=. "benchmark/benchmarks.jl" >/dev/null
+  julia --project=benchmark "benchmark/benchmarks.jl" "$(mktemp -d)" >/dev/null
   t1=$(date +%s%N)
   times+=($(( (t1 - t0) )))
 done
